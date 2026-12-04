@@ -14,12 +14,17 @@ from fastapi.responses import Response
 BANK_NAME = os.environ.get("BANK_NAME", "Moniepoint")
 ACCOUNT_NUMBER = os.environ.get("ACCOUNT_NUMBER", "6964461874")
 ACCOUNT_NAME = os.environ.get("ACCOUNT_NAME", "Obadimeji Samuel Oluwasogo")
-JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-change-me")
+JWT_SECRET = os.environ.get("JWT_SECRET", "").strip()
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://snap-id-www.vercel.app")
 
 # Database Connection
-DATABASE_URL = "postgresql://postgres.icyfdieojdcbswqjfmbu:UZ%7D%2Ek%3C%7C%2B32GN4%60f%3A%22%2AWw0JjZ%3Eyu1ReTY@aws-0-eu-central-1.pooler.supabase.com:6543/postgres"
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL environment variable is required.")
+if len(JWT_SECRET) < 32:
+    raise RuntimeError("JWT_SECRET must be configured with at least 32 characters.")
 
 OWNER_EMAIL = "samuelobadimeji500@gmail.com"
 
@@ -56,6 +61,7 @@ def db_init():
         cur.close(); conn.close()
     except Exception as e:
         print(f"Database initialization error: {e}")
+        raise RuntimeError("SnapID could not initialize its database.") from e
 
 db_init()
 
@@ -124,7 +130,8 @@ def get_ocr():
 # APP
 # ============================================================
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+ALLOWED_ORIGINS = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", FRONTEND_URL).split(",") if origin.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 @app.middleware("http")
 async def error_handler(request, call_next):
