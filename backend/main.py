@@ -249,6 +249,8 @@ async def download_doc(doc_id: int, x_session: str = Header(None)):
     sess = db_fetch_one("SELECT user_id FROM sessions WHERE token=%s AND is_active=TRUE", (x_session,))
     if not sess: raise HTTPException(401, "Invalid")
     doc = db_fetch_one("SELECT file_data, filename FROM generations WHERE id=%s AND user_id=%s", (doc_id, sess["user_id"]))
+    if not doc:
+        raise HTTPException(404, "Document not found")
     return Response(content=base64.b64decode(doc["file_data"]), headers={"Content-Disposition": f"attachment; filename={doc['filename']}"})
 
 @app.post("/rate")
